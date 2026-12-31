@@ -131,6 +131,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rightColorButton: MaterialButton
     private lateinit var fadeEndColorButton: MaterialButton
     private lateinit var fadeEndRightColorButton: MaterialButton
+    private lateinit var fadeThroughBlackSwitch: SwitchMaterial
     private lateinit var batteryLowColorButton: MaterialButton
     private lateinit var batteryMidColorButton: MaterialButton
     private lateinit var batteryHighColorButton: MaterialButton
@@ -733,6 +734,7 @@ class MainActivity : AppCompatActivity() {
         rightColorButton = findViewById(R.id.rightColorButton)
         fadeEndColorButton = findViewById(R.id.fadeEndColorButton)
         fadeEndRightColorButton = findViewById(R.id.fadeEndRightColorButton)
+        fadeThroughBlackSwitch = findViewById(R.id.fadeThroughBlackSwitch)
         batteryLowColorButton = findViewById(R.id.batteryLowColorButton)
         batteryMidColorButton = findViewById(R.id.batteryMidColorButton)
         batteryHighColorButton = findViewById(R.id.batteryHighColorButton)
@@ -2759,6 +2761,9 @@ class MainActivity : AppCompatActivity() {
         fadeEndColorButton.setBackgroundColor(selectedFadeEndColor)
         fadeEndRightColorButton.setOnClickListener { showFadeEndColorPicker(isRight = true) }
         fadeEndRightColorButton.setBackgroundColor(selectedFadeEndRightColor)
+        fadeThroughBlackSwitch.setOnCheckedChangeListener { _, _ ->
+            triggerPaletteLiveUpdateIfRunning()
+        }
 
         batteryLowColorButton.setOnClickListener {
             showOptionalColorPicker(selectedBatteryLowColorOverride ?: DEFAULT_BATTERY_LOW_COLOR) {
@@ -3463,6 +3468,7 @@ class MainActivity : AppCompatActivity() {
             rightColor = selectedRightColor,
             fadeEndColor = selectedFadeEndColor,
             fadeEndRightColor = selectedFadeEndRightColor,
+            fadeThroughBlack = fadeThroughBlackSwitch.isChecked,
             brightness = selectedBrightness,
             speed = selectedSpeed,
             smoothness = selectedSmoothness,
@@ -3497,6 +3503,7 @@ class MainActivity : AppCompatActivity() {
                     rightColor = selectedRightColor,
                     fadeEndColor = selectedFadeEndColor,
                     fadeEndRightColor = selectedFadeEndRightColor,
+                    fadeThroughBlack = fadeThroughBlackSwitch.isChecked,
                     brightness = selectedBrightness,
                     speed = selectedSpeed,
                     smoothness = selectedSmoothness,
@@ -3522,6 +3529,7 @@ class MainActivity : AppCompatActivity() {
                 selectedRightColor = preset.rightColor
                 selectedFadeEndColor = preset.fadeEndColor
                 selectedFadeEndRightColor = preset.fadeEndRightColor
+                fadeThroughBlackSwitch.isChecked = preset.fadeThroughBlack
                 selectedBrightness = preset.brightness
                 selectedSpeed = preset.speed
                 selectedSmoothness = preset.smoothness
@@ -4270,6 +4278,7 @@ class MainActivity : AppCompatActivity() {
             putExtra("animationRightColor", selectedRightColor)
             putExtra(LEDService.EXTRA_FADE_END_COLOR, selectedFadeEndColor)
             putExtra(LEDService.EXTRA_FADE_END_RIGHT_COLOR, selectedFadeEndRightColor)
+            putExtra(LEDService.EXTRA_FADE_THROUGH_BLACK, fadeThroughBlackSwitch.isChecked)
             putExtra("brightness", selectedBrightness)
             putExtra("speed", selectedSpeed)
             putExtra("smoothness", selectedSmoothness)
@@ -4342,6 +4351,7 @@ class MainActivity : AppCompatActivity() {
             putExtra("animationRightColor", selectedRightColor)
             putExtra(LEDService.EXTRA_FADE_END_COLOR, selectedFadeEndColor)
             putExtra(LEDService.EXTRA_FADE_END_RIGHT_COLOR, selectedFadeEndRightColor)
+            putExtra(LEDService.EXTRA_FADE_THROUGH_BLACK, fadeThroughBlackSwitch.isChecked)
             putExtra("brightness", selectedBrightness)
             putExtra("speed", selectedSpeed)
             putExtra("smoothness", selectedSmoothness)

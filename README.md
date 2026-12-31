@@ -25,6 +25,7 @@ It provides a collection of LED animations that can run in the background, inclu
 - **Audio Reactive**
 - **Ambi Aurora** (a mix of Ambient + Audio Reactive)
 - **Classic animations:** Breath, Rainbow, Pulse, and more
+- **Fade transition** blends the selected colors by default. Turn on **Fade through black** under **Fade Target** to dim both sticks to black before the next colors appear. Save the preset to keep this setting.
 
 Bifrost aims to bring a vibrant, customizable lighting experience to the  
 AYN Thor while keeping performance and battery consumption in mind.

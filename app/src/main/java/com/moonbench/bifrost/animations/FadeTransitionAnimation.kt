@@ -3,6 +3,7 @@ package com.moonbench.bifrost.animations
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.moonbench.bifrost.tools.LedController
 import kotlin.math.roundToInt
 
@@ -11,7 +12,8 @@ class FadeTransitionAnimation(
     initialColor: Int,
     initialRightColor: Int = initialColor,
     initialEndColor: Int = DEFAULT_END_COLOR,
-    initialEndRightColor: Int = initialEndColor
+    initialEndRightColor: Int = initialEndColor,
+    var throughBlack: Boolean = false
 ) : LedAnimation(ledController) {
 
     companion object {
@@ -31,6 +33,7 @@ class FadeTransitionAnimation(
     private var speed: Float = 0.5f
     private var progress = 0f
     private var direction = 1
+    private var nextFrameAt = 0L
 
     override fun setTargetColor(color: Int) {
         targetColor = color
@@ -56,12 +59,17 @@ class FadeTransitionAnimation(
         this.speed = speed.coerceIn(0f, 1f)
     }
 
+    private fun fadeColor(start: Int, end: Int, step: Float): Int =
+        if (throughBlack) fadeThroughBlack(start, end, progress, step)
+        else lerpColor(start, end, progress)
+
     private val runnable = object : Runnable {
         override fun run() {
             if (!running) return
 
-            val currentLeftColor = lerpColor(targetColor, endColor, progress)
-            val currentRightColor = lerpColor(targetRightColor, endRightColor, progress)
+            val speedFactor = fadeStep(speed, throughBlack)
+            val currentLeftColor = fadeColor(targetColor, endColor, speedFactor)
+            val currentRightColor = fadeColor(targetRightColor, endRightColor, speedFactor)
 
             val globalScale = targetBrightness / 255f
 
@@ -80,24 +88,36 @@ class FadeTransitionAnimation(
                 leftTop = false, leftBottom = false,
                 rightTop = true, rightBottom = true)
 
-            val speedFactor = 0.01f + 0.04f * speed
             progress += speedFactor * direction
 
-            if (progress >= 1f) {
+            // Avoid an extra frame from float accumulation over the 400 slow steps.
+            val tolerance = if (throughBlack && speed == 0f) 0.00001f else 0f
+            if (progress >= 1f - tolerance) {
                 progress = 1f
                 direction = -1
-            } else if (progress <= 0f) {
+            } else if (progress <= tolerance) {
                 progress = 0f
                 direction = 1
             }
 
-            handler.postDelayed(this, adjustedAnimationDelay(30L, targetBrightness))
+            val delay = adjustedAnimationDelay(FADE_FRAME_MS, targetBrightness)
+            if (throughBlack && speed == 0f) {
+                // Keep the cycle on time without replaying missed frames after a stall.
+                val now = SystemClock.uptimeMillis()
+                nextFrameAt += delay
+                if (nextFrameAt <= now) nextFrameAt = now + delay
+                handler.postAtTime(this, nextFrameAt)
+            } else {
+                nextFrameAt = 0L
+                handler.postDelayed(this, delay)
+            }
         }
     }
 
     override fun start() {
         if (running) return
         running = true
+        nextFrameAt = 0L
         handler.post(runnable)
     }
 

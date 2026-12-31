@@ -1138,6 +1138,16 @@
                                 app:strokeColor="@color/bifrost_accent"
                                 android:layout_marginStart="4dp" />
                         </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/fadeThroughBlackSwitch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/fade_through_black"
+                            android:textColor="@color/bifrost_text"
+                            app:thumbTint="@color/switch_thumb_tint"
+                            app:trackTint="@color/switch_track_tint" />
                     </LinearLayout>
 
                     <TextView
