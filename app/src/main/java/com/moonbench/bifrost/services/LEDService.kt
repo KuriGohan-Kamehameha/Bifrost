@@ -160,6 +160,7 @@ class LEDService : Service() {
         private const val EXTRA_CPU_HOT_COLOR_OVERRIDE = "cpuHotColorOverride"
         const val EXTRA_FADE_END_COLOR = "fadeEndColor"
         const val EXTRA_FADE_END_RIGHT_COLOR = "fadeEndRightColor"
+        const val EXTRA_FADE_THROUGH_BLACK = "fadeThroughBlack"
         private const val COLOR_OVERRIDE_UNSET = Int.MIN_VALUE
         private const val PROJECTION_PROMPT_CHANNEL_ID = "bifrost_projection_prompt_channel_v2"
         private const val PROJECTION_PROMPT_NOTIFICATION_ID = 4244
@@ -214,6 +215,7 @@ class LEDService : Service() {
     private var currentUseSingleColor: Boolean = false
     private var currentFadeEndColor: Int = FadeTransitionAnimation.DEFAULT_END_COLOR
     private var currentFadeEndRightColor: Int = FadeTransitionAnimation.DEFAULT_END_COLOR
+    private var currentFadeThroughBlack = false
     private var currentBreatheWhenCharging: Boolean = false
     private var currentIndicateChargingSpeed: Boolean = false
     private var currentFlashWhenReady: Boolean = false
@@ -285,6 +287,7 @@ class LEDService : Service() {
         val useSingleColor: Boolean,
         val fadeEndColor: Int,
         val fadeEndRightColor: Int,
+        val fadeThroughBlack: Boolean,
         val breatheWhenCharging: Boolean,
         val indicateChargingSpeed: Boolean,
         val flashWhenReady: Boolean,
@@ -614,6 +617,7 @@ class LEDService : Service() {
         currentSaturationBoost = intent.getFloatExtra("saturationBoost", 0f).coerceIn(0f, 1f)
         currentUseCustomSampling = intent.getBooleanExtra("useCustomSampling", false)
         currentUseSingleColor = intent.getBooleanExtra("useSingleColor", false)
+        currentFadeThroughBlack = intent.getBooleanExtra(EXTRA_FADE_THROUGH_BLACK, false)
         currentFadeEndColor = intent.getIntExtra(
             EXTRA_FADE_END_COLOR,
             FadeTransitionAnimation.DEFAULT_END_COLOR
@@ -687,6 +691,11 @@ class LEDService : Service() {
         Log.d(TAG, "handleUpdateParams: received update, appProfileEnabled=${appProfileManager.isEnabled}")
         isAppProfileSuppressed = false
         val animation = currentAnimation
+
+        if (intent.hasExtra(EXTRA_FADE_THROUGH_BLACK)) {
+            currentFadeThroughBlack = intent.getBooleanExtra(EXTRA_FADE_THROUGH_BLACK, false)
+            (animation as? FadeTransitionAnimation)?.throughBlack = currentFadeThroughBlack
+        }
 
         if (intent.hasExtra("animationColor") || intent.hasExtra("animationRightColor")) {
             val newColor = intent.getIntExtra("animationColor", currentColor)
@@ -1262,6 +1271,7 @@ class LEDService : Service() {
         currentRightColor = preset.rightColor
         currentFadeEndColor = preset.fadeEndColor
         currentFadeEndRightColor = preset.fadeEndRightColor
+        currentFadeThroughBlack = preset.fadeThroughBlack
         currentBrightness = preset.brightness
         currentSpeed = preset.speed
         currentSmoothness = preset.smoothness
@@ -1675,6 +1685,7 @@ class LEDService : Service() {
             )
         ) {
             currentAnimationType = effect
+            currentFadeThroughBlack = false
             currentColor = color
             currentRightColor = rightColor
             currentBrightness = intensity
@@ -1711,6 +1722,7 @@ class LEDService : Service() {
         useSingleColor = currentUseSingleColor,
         fadeEndColor = currentFadeEndColor,
         fadeEndRightColor = currentFadeEndRightColor,
+        fadeThroughBlack = currentFadeThroughBlack,
         breatheWhenCharging = currentBreatheWhenCharging,
         indicateChargingSpeed = currentIndicateChargingSpeed,
         flashWhenReady = currentFlashWhenReady,
@@ -1854,6 +1866,7 @@ class LEDService : Service() {
             currentRightColor = preset.rightColor
             currentFadeEndColor = preset.fadeEndColor
             currentFadeEndRightColor = preset.fadeEndRightColor
+            currentFadeThroughBlack = preset.fadeThroughBlack
             currentBrightness = brightness
             currentSpeed = preset.speed
             currentSmoothness = preset.smoothness
@@ -1987,6 +2000,7 @@ class LEDService : Service() {
             currentUseSingleColor = snapshot.useSingleColor
             currentFadeEndColor = snapshot.fadeEndColor
             currentFadeEndRightColor = snapshot.fadeEndRightColor
+            currentFadeThroughBlack = snapshot.fadeThroughBlack
             currentBreatheWhenCharging = snapshot.breatheWhenCharging
             currentIndicateChargingSpeed = snapshot.indicateChargingSpeed
             currentFlashWhenReady = snapshot.flashWhenReady
@@ -2246,7 +2260,8 @@ class LEDService : Service() {
                 color,
                 rightColor,
                 currentFadeEndColor,
-                currentFadeEndRightColor
+                currentFadeEndRightColor,
+                throughBlack = currentFadeThroughBlack
             )
             LedAnimationType.RAVE -> RaveAnimation(ledController)
             LedAnimationType.CHASE -> ChaseAnimation(ledController, color, rightColor)

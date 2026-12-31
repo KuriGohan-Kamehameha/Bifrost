@@ -347,6 +347,7 @@ class AppProfileManager(private val prefs: SharedPreferences) {
                 rightColor = obj.optInt("rightColor", color),
                 fadeEndColor = obj.optInt("fadeEndColor", FadeTransitionAnimation.DEFAULT_END_COLOR),
                 fadeEndRightColor = obj.optInt("fadeEndRightColor", obj.optInt("fadeEndColor", FadeTransitionAnimation.DEFAULT_END_COLOR)),
+                fadeThroughBlack = obj.optBoolean("fadeThroughBlack", false),
                 brightness = obj.optInt("brightness", 255).coerceIn(0, 255),
                 speed = obj.optDouble("speed", 0.5).toFloat().coerceIn(0f, 1f),
                 smoothness = obj.optDouble("smoothness", 0.5).toFloat().coerceIn(0f, 1f),

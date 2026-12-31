@@ -12,6 +12,7 @@ data class LedPreset(
     val rightColor: Int = color,
     val fadeEndColor: Int = FadeTransitionAnimation.DEFAULT_END_COLOR,
     val fadeEndRightColor: Int = fadeEndColor,
+    val fadeThroughBlack: Boolean = false,
     val brightness: Int,
     val speed: Float,
     val smoothness: Float,

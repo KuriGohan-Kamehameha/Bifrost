@@ -11,7 +11,8 @@ class FadeTransitionAnimation(
     initialColor: Int,
     initialRightColor: Int = initialColor,
     initialEndColor: Int = DEFAULT_END_COLOR,
-    initialEndRightColor: Int = initialEndColor
+    initialEndRightColor: Int = initialEndColor,
+    var throughBlack: Boolean = false
 ) : LedAnimation(ledController) {
 
     companion object {
@@ -56,12 +57,17 @@ class FadeTransitionAnimation(
         this.speed = speed.coerceIn(0f, 1f)
     }
 
+    private fun fadeColor(start: Int, end: Int, step: Float): Int =
+        if (throughBlack) fadeThroughBlack(start, end, progress, step)
+        else lerpColor(start, end, progress)
+
     private val runnable = object : Runnable {
         override fun run() {
             if (!running) return
 
-            val currentLeftColor = lerpColor(targetColor, endColor, progress)
-            val currentRightColor = lerpColor(targetRightColor, endRightColor, progress)
+            val speedFactor = 0.01f + 0.04f * speed
+            val currentLeftColor = fadeColor(targetColor, endColor, speedFactor)
+            val currentRightColor = fadeColor(targetRightColor, endRightColor, speedFactor)
 
             val globalScale = targetBrightness / 255f
 
@@ -80,7 +86,6 @@ class FadeTransitionAnimation(
                 leftTop = false, leftBottom = false,
                 rightTop = true, rightBottom = true)
 
-            val speedFactor = 0.01f + 0.04f * speed
             progress += speedFactor * direction
 
             if (progress >= 1f) {
