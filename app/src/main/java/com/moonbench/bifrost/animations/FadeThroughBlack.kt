@@ -3,6 +3,13 @@ package com.moonbench.bifrost.animations
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+internal const val FADE_FRAME_MS = 30L
+private const val SLOW_HALF_CYCLE_MS = 12_000L
+
+internal fun fadeStep(speed: Float, throughBlack: Boolean): Float =
+    if (throughBlack && speed == 0f) FADE_FRAME_MS.toFloat() / SLOW_HALF_CYCLE_MS
+    else 0.01f + 0.04f * speed
+
 /** Dim one endpoint at a time. The frame nearest the midpoint must be black
  * even when the selected speed skips directly across 0.5. */
 internal fun fadeThroughBlack(start: Int, end: Int, progress: Float, step: Float): Int {

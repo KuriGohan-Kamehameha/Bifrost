@@ -3,6 +3,7 @@ package com.moonbench.bifrost.animations
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.moonbench.bifrost.tools.LedController
 import kotlin.math.roundToInt
 
@@ -32,6 +33,7 @@ class FadeTransitionAnimation(
     private var speed: Float = 0.5f
     private var progress = 0f
     private var direction = 1
+    private var nextFrameAt = 0L
 
     override fun setTargetColor(color: Int) {
         targetColor = color
@@ -65,7 +67,7 @@ class FadeTransitionAnimation(
         override fun run() {
             if (!running) return
 
-            val speedFactor = 0.01f + 0.04f * speed
+            val speedFactor = fadeStep(speed, throughBlack)
             val currentLeftColor = fadeColor(targetColor, endColor, speedFactor)
             val currentRightColor = fadeColor(targetRightColor, endRightColor, speedFactor)
 
@@ -88,21 +90,34 @@ class FadeTransitionAnimation(
 
             progress += speedFactor * direction
 
-            if (progress >= 1f) {
+            // Avoid an extra frame from float accumulation over the 400 slow steps.
+            val tolerance = if (throughBlack && speed == 0f) 0.00001f else 0f
+            if (progress >= 1f - tolerance) {
                 progress = 1f
                 direction = -1
-            } else if (progress <= 0f) {
+            } else if (progress <= tolerance) {
                 progress = 0f
                 direction = 1
             }
 
-            handler.postDelayed(this, adjustedAnimationDelay(30L, targetBrightness))
+            val delay = adjustedAnimationDelay(FADE_FRAME_MS, targetBrightness)
+            if (throughBlack && speed == 0f) {
+                // Keep the cycle on time without replaying missed frames after a stall.
+                val now = SystemClock.uptimeMillis()
+                nextFrameAt += delay
+                if (nextFrameAt <= now) nextFrameAt = now + delay
+                handler.postAtTime(this, nextFrameAt)
+            } else {
+                nextFrameAt = 0L
+                handler.postDelayed(this, delay)
+            }
         }
     }
 
     override fun start() {
         if (running) return
         running = true
+        nextFrameAt = 0L
         handler.post(runnable)
     }
 
